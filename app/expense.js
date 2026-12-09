@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { Image, ScrollView, Switch, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useWallets } from '../lib/store';
-import { allotted, budgetAlert, defaultDay, expenseRows, isDay, money, parseAmount, spent, summary, walletFor } from '../lib/budget';
-import { notify, photosSupported, pickPhoto } from '../lib/device';
+import { allotted, budgetAlert, cents, defaultDay, expenseRows, isDay, money, parseAmount, spent, summary, walletFor } from '../lib/budget';
+import { notify, photoUri, photosSupported, pickPhoto } from '../lib/device';
 import { Button, Card, DateField, ErrorText, HeaderButton, Input, Row, Segmented, useAppTheme } from '../lib/ui';
 
 // Modal to add or edit an expense. ?edit=<expenseId> edits; ?budget=<budgetId> preselects a category.
@@ -14,7 +14,7 @@ export default function ExpenseModal() {
   const { s } = useAppTheme();
   if (loading) return <Text style={s.empty}>Loading…</Text>;
   const editing = edit ? expenseRows(wallets).find((r) => r.e.id === edit) : null;
-  if (edit && !editing) return <Text style={s.empty}>Expense not found.</Text>;
+  if (edit && !editing) return <Text style={s.empty}>Expense not found</Text>;
   const preset = budget ? wallets.find((w) => w.budgets.some((b) => b.id === budget)) : null;
   return <ExpenseForm editing={editing} presetWallet={preset} presetBudget={preset && budget} />;
 }
@@ -34,7 +34,7 @@ function ExpenseForm({ editing, presetWallet, presetBudget }) {
   const b = w?.budgets.find((x) => x.id === bid);
   const n = parseAmount(amount);
   // While editing, the expense's old amount is still counted in its budget, so add it back.
-  const left = b ? allotted(w, b) - spent(b) + (editing?.b.id === b.id ? editing.e.amount : 0) : 0;
+  const left = b ? cents(allotted(w, b) - spent(b) + (editing?.b.id === b.id ? editing.e.amount : 0)) : 0;
 
   const save = () => {
     if (!isDay(date)) return setError('Pick a date.');
@@ -79,20 +79,20 @@ function ExpenseForm({ editing, presetWallet, presetBudget }) {
             )}
           </>
         ) : (
-          <Text style={s.muted}>{isDay(date) ? 'No wallet covers this date.' : 'Pick a date to find its wallet.'}</Text>
+          <Text style={s.muted}>{isDay(date) ? 'No wallet covers this date' : 'Pick a date to find its wallet'}</Text>
         )}
         <Input placeholder="Amount" keyboardType="decimal-pad" value={amount} onChangeText={setAmount} />
         <Input placeholder="What for? (optional)" value={note} onChangeText={setNote} />
         <View style={s.row}>
           <View style={{ flex: 1 }}>
             <Text style={s.title}>Repeats every period</Text>
-            <Text style={s.tiny}>Copied into the next wallet when you add a budget with the same name.</Text>
+            <Text style={s.tiny}>Copied into the next wallet when you add a budget with the same name</Text>
           </View>
-          <Switch value={recurring} onValueChange={setRecurring} accessibilityLabel="Repeats every period" />
+          <Switch value={recurring} onValueChange={setRecurring} trackColor={{ true: colors.primary }} accessibilityLabel="Repeats every period" />
         </View>
         {photosSupported && (photo ? (
           <View style={{ gap: 6 }}>
-            <Image source={{ uri: photo }} style={{ width: '100%', height: 220, borderRadius: 8 }} resizeMode="contain"
+            <Image source={{ uri: photoUri(photo) }} style={{ width: '100%', height: 220, borderRadius: 8 }} resizeMode="contain"
               accessibilityLabel="Receipt photo" />
             <HeaderButton title="Remove photo" onPress={() => setPhoto(null)} />
           </View>

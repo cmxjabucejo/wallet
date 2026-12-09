@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useWallets } from '../../lib/store';
-import { allotted, fmtShort, forecast, lastsLabel, money, nextWallet, parseAmount, spent, summary, today, walletExpenses } from '../../lib/budget';
+import { allotted, fmtShort, forecast, lastsLabel, money, nextWallet, paceOf, parseAmount, phaseOf, spent, summary, today, walletExpenses } from '../../lib/budget';
 import { BudgetForm, WalletForm } from '../../lib/forms';
 import { Bar, Button, Card, Chip, ErrorText, Forecast, HeaderButton, Input, Row, Stat, useAppTheme } from '../../lib/ui';
 
@@ -13,9 +13,10 @@ export default function Wallet() {
   const [editing, setEditing] = useState(false);
   const [adding, setAdding] = useState(false);
   const w = wallets.find((x) => x.id === id);
-  if (!w) return <Text style={s.empty}>{loading ? 'Loading…' : 'Wallet not found.'}</Text>;
+  if (!w) return <Text style={s.empty}>{loading ? 'Loading…' : 'Wallet not found'}</Text>;
   const sum = summary(w);
-  const phase = forecast(w, [], 0)?.phase;
+  const phase = w.start ? phaseOf(w) : null;
+  const pace = paceOf(w);
 
   return (
     <FlatList
@@ -43,12 +44,13 @@ export default function Wallet() {
               </View>
               <View>
                 <Text style={[s.big, sum.remaining < 0 && { color: colors.danger }]}>{money(sum.remaining)}</Text>
-                <Text style={s.muted}>left of {money(sum.spendable)}</Text>
+                <Text style={s.muted}>
+                  left of {money(sum.spendable)}{sum.reserved > 0 ? ` · ${money(sum.reserved)} set aside` : ''}
+                </Text>
               </View>
-              <Bar ratio={sum.totalSpent / (sum.spendable || 1)} />
+              <Bar ratio={sum.totalSpent / (sum.spendable || 1)} pace={pace} />
               <View style={{ flexDirection: 'row', gap: 12 }}>
                 <Stat label="Spent" value={money(sum.totalSpent)} />
-                {sum.reserved > 0 && <Stat label="Saved" value={money(sum.reserved)} color={colors.ok} />}
                 <Stat label="Allotted" value={money(sum.totalAllotted)} />
                 <Stat label="Unallocated" value={money(sum.unallocated)} />
               </View>
@@ -56,8 +58,8 @@ export default function Wallet() {
           )}
           <Extras w={w} />
           <Forecast w={w} expenses={walletExpenses(w)} total={sum.spendable} />
-          <View style={s.row}>
-            <Text style={s.h2}>Budgets</Text>
+          <View style={[s.row, { marginTop: 16 }]}>
+            <Text style={[s.h2, { marginTop: 0 }]}>Budgets</Text>
             <HeaderButton title={adding ? 'Cancel' : 'Add'} onPress={() => setAdding(!adding)} />
           </View>
           {adding && (
@@ -79,11 +81,11 @@ export default function Wallet() {
             <View style={s.item}>
               <View style={s.row}>
                 <Text style={[s.title, { flexShrink: 1 }]} numberOfLines={1}>{b.name}</Text>
-                {b.savings && <Text style={{ color: colors.ok, fontSize: 11, fontWeight: '700' }}>SAVINGS</Text>}
+                {b.savings && <Text style={s.tiny}>Savings</Text>}
                 <View style={{ flex: 1 }} />
                 <Text style={[s.bold, a - sp < 0 && { color: colors.danger }]}>{money(a - sp)} {b.savings ? 'set aside' : 'left'}</Text>
               </View>
-              <Bar ratio={a ? sp / a : 0} />
+              <Bar ratio={a ? sp / a : 0} pace={b.savings ? null : pace} />
               <Text style={s.tiny}>
                 {money(sp)} of {money(a)}{b.mode === 'percent' ? ` (${b.value}%)` : ''}
                 {f && f.phase === 'Active' && !b.savings ? ` · ${lastsLabel(f)}` : ''}
@@ -105,7 +107,7 @@ function Extras({ w }) {
   const [amount, setAmount] = useState('');
   const [error, setError] = useState(null);
   const extras = w.extras ?? [];
-  const left = Math.round(summary(w).remaining * 100) / 100;
+  const left = summary(w).remaining;
   const next = w.start && w.end < today() ? nextWallet(wallets, w) : null;
 
   const add = () => {
@@ -127,7 +129,7 @@ function Extras({ w }) {
             color={x.amount > 0 ? colors.ok : undefined} />
         </Pressable>
       ))}
-      {!open && <Text style={s.tiny}>{extras.length ? 'Long-press an entry to delete it.' : 'Income or refunds received during this period.'}</Text>}
+      {!open && <Text style={s.tiny}>{extras.length ? 'Long-press an entry to delete it' : 'Income or refunds received during this period'}</Text>}
       {open && (
         <>
           <Input placeholder="What is it? e.g. Bonus" value={note} onChangeText={setNote} />

@@ -10,7 +10,7 @@ export default function Settings() {
       <Card>
         <Text style={s.title}>Appearance</Text>
         <Segmented options={MODES} value={mode} onChange={setMode} />
-        <Text style={s.muted}>System follows your phone's light or dark setting.</Text>
+        <Text style={s.muted}>System follows your phone's light or dark setting</Text>
       </Card>
     </ScrollView>
   );

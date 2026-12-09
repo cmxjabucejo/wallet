@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useWallets } from '../../../lib/store';
-import { allotted, dayOf, money, relDay, spent } from '../../../lib/budget';
+import { allotted, dayOf, money, paceOf, relDay, spent } from '../../../lib/budget';
 import { BudgetForm } from '../../../lib/forms';
-import { Bar, Button, Card, ExpenseMarks, Forecast, HeaderButton, Stat, useAppTheme } from '../../../lib/ui';
+import { Bar, Button, Card, ExpenseItem, Forecast, HeaderButton, Stat, useAppTheme } from '../../../lib/ui';
 
 export default function Budget() {
   const { walletId, budgetId } = useLocalSearchParams();
@@ -13,7 +13,7 @@ export default function Budget() {
   const [editing, setEditing] = useState(false);
   const w = wallets.find((x) => x.id === walletId);
   const b = w?.budgets.find((x) => x.id === budgetId);
-  if (!b) return <Text style={s.empty}>{loading ? 'Loading…' : 'Budget not found.'}</Text>;
+  if (!b) return <Text style={s.empty}>{loading ? 'Loading…' : 'Budget not found'}</Text>;
   const a = allotted(w, b);
   const sp = spent(b);
 
@@ -42,33 +42,24 @@ export default function Budget() {
               <Text style={[s.big, a - sp < 0 && { color: colors.danger }]}>{money(a - sp)}</Text>
               <Text style={s.muted}>left of {money(a)}</Text>
             </View>
-            <Bar ratio={a ? sp / a : 0} />
+            <Bar ratio={a ? sp / a : 0} pace={b.savings ? null : paceOf(w)} />
             <View style={{ flexDirection: 'row', gap: 12 }}>
               <Stat label="Spent" value={money(sp)} />
               <Stat label="Expenses" value={String(b.expenses.length)} />
               <Stat label="Used" value={`${a ? Math.round((sp / a) * 100) : 0}%`} />
             </View>
           </Card>
-          <Forecast w={w} expenses={b.expenses} total={a} />
+          {/* Savings withdrawals aren't overspending, so savings get no run-out forecast. */}
+          {!b.savings && <Forecast w={w} expenses={b.expenses} total={a} />}
           <Button title="Add expense" onPress={() => router.push(`/expense?budget=${b.id}`)} />
-          <Text style={s.h2}>Expenses · long-press to delete</Text>
+          {b.expenses.length > 0 && <Text style={s.h2}>Expenses</Text>}
         </View>
       }
-      ListEmptyComponent={<Text style={s.empty}>No expenses yet.</Text>}
+      ListEmptyComponent={<Text style={s.empty}>No expenses yet</Text>}
+      ListFooterComponent={b.expenses.length > 0 && <Text style={[s.tiny, { textAlign: 'center' }]}>Long-press an expense to delete it</Text>}
+      ListFooterComponentStyle={{ paddingTop: 8, paddingBottom: 32 }}
       renderItem={({ item: e }) => (
-        <Pressable onPress={() => router.push(`/expense?edit=${e.id}`)}
-          onLongPress={() => removeExpense(w.id, b.id, e)}>
-          <View style={[s.item, s.row]}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.bold} numberOfLines={1}>{e.note}</Text>
-              <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-                <Text style={s.tiny}>{relDay(dayOf(e.date))}</Text>
-                <ExpenseMarks e={e} />
-              </View>
-            </View>
-            <Text style={s.bold}>-{money(e.amount)}</Text>
-          </View>
-        </Pressable>
+        <ExpenseItem e={e} detail={relDay(dayOf(e.date))} onDelete={() => removeExpense(w.id, b.id, e)} />
       )}
     />
   );

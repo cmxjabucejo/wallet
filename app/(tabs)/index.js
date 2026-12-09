@@ -1,7 +1,7 @@
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useWallets } from '../../lib/store';
-import { fmtShort, forecast, lastsLabel, money, summary, timeline, today, walletExpenses, walletFor } from '../../lib/budget';
+import { fmtShort, forecast, lastsLabel, money, paceOf, plural, summary, timeline, today, walletExpenses, walletFor } from '../../lib/budget';
 import { Bar, Chip, Forecast, useAppTheme } from '../../lib/ui';
 
 export default function Wallets() {
@@ -22,7 +22,11 @@ export default function Wallets() {
         </View>
       )}
       ListEmptyComponent={<Text style={s.empty}>{loading ? 'Loading…' : 'No wallets yet. Tap + to add one.'}</Text>}
-      ListFooterComponent={wallets.length > 0 && <Text style={[s.tiny, { textAlign: 'center' }]}>Long-press a wallet to delete it</Text>}
+      ListFooterComponent={wallets.length > 0 && (
+        <Text style={[s.tiny, { textAlign: 'center', lineHeight: 18 }]}>
+          The tick on a bar is an even pace for today{'\n'}Long-press a wallet to delete it
+        </Text>
+      )}
       ListFooterComponentStyle={{ paddingBottom: 56 }}
       renderItem={({ item: w }) => {
         const sum = summary(w);
@@ -39,10 +43,10 @@ export default function Wallets() {
                 <Text style={[s.stat, sum.remaining < 0 && { color: colors.danger }]}>{money(sum.remaining)} left</Text>
                 <Text style={s.muted}>of {money(sum.spendable)}</Text>
               </View>
-              <Bar ratio={sum.totalSpent / (sum.spendable || 1)} />
+              <Bar ratio={sum.totalSpent / (sum.spendable || 1)} pace={paceOf(w)} />
               <Text style={s.tiny}>
                 {f ? `${fmtShort(w.start)} – ${fmtShort(w.end)} · ${timeline(w, f)}${f.phase === 'Active' ? ` · ${lastsLabel(f)}` : ''}` : 'No date range'}
-                {` · ${w.budgets.length} budget${w.budgets.length === 1 ? '' : 's'}`}
+                {` · ${plural(w.budgets.length, 'budget')}`}
               </Text>
             </View>
           </Pressable>

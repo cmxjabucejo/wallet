@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
-import { router } from 'expo-router';
+import { FlatList, Text, View } from 'react-native';
 import { useWallets } from '../../lib/store';
-import { allotted, expenseRows, money, prevWallet, relDay, spent, summary, walletExpenses } from '../../lib/budget';
-import { Bar, Card, CategoryPie, Compare, ExpenseMarks, Forecast, Input, Row, Segmented, useAppTheme } from '../../lib/ui';
+import { allotted, expenseRows, money, paceOf, plural, prevWallet, relDay, spent, summary, walletExpenses } from '../../lib/budget';
+import { Bar, Card, CategoryPie, Compare, ExpenseItem, Forecast, Input, Row, Segmented, useAppTheme } from '../../lib/ui';
 
 // All expenses across wallets. Adding and editing happen in the /expense modal.
 export default function Expenses() {
@@ -35,11 +34,11 @@ export default function Expenses() {
             <Segmented options={[['all', 'All'], ...wallets.map((x) => [x.id, x.name])]} value={filter} onChange={setFilter} />
           )}
           <Card>
-            <Row label={`${needle ? `Matching "${q.trim()}"` : 'Spent'} (${rows.length} expense${rows.length === 1 ? '' : 's'})`} value={money(total)} />
+            <Row label={`${needle ? `Matching "${q.trim()}"` : 'Spent'} (${plural(rows.length, 'expense')})`} value={money(total)} />
             {shown && (
               <>
-                <Row label="Wallet remaining" value={money(sum.remaining)} color={sum.remaining < 0 ? colors.danger : colors.ok} />
-                <Bar ratio={sum.totalSpent / (sum.spendable || 1)} />
+                <Row label="Wallet remaining" value={money(sum.remaining)} color={sum.remaining < 0 ? colors.danger : undefined} />
+                <Bar ratio={sum.totalSpent / (sum.spendable || 1)} pace={paceOf(shown)} />
                 {shown.budgets.map((y) => (
                   <Row key={y.id} label={y.name} value={`${money(spent(y))} / ${money(allotted(shown, y))}`}
                     color={spent(y) > allotted(shown, y) ? colors.danger : undefined} />
@@ -51,25 +50,14 @@ export default function Expenses() {
           {prev && <Compare w={shown} prev={prev} />}
           {shown && <Forecast w={shown} expenses={walletExpenses(shown)} total={sum.spendable} />}
           {inWallet.length > 0 && <Input placeholder="Search notes or categories" value={q} onChangeText={setQ} clearButtonMode="while-editing" />}
-          {rows.length > 0 && <Text style={s.h2}>Tap to edit · long-press to delete</Text>}
+          {rows.length > 0 && <Text style={s.h2}>{needle ? 'Matches' : 'Newest first'}</Text>}
         </View>
       }
-      ListEmptyComponent={<Text style={s.empty}>{loading ? 'Loading…' : needle && inWallet.length ? 'No expenses match.' : 'No expenses yet. Tap + to add one.'}</Text>}
-      ListFooterComponent={<View style={{ height: 56 }} />}
+      ListEmptyComponent={<Text style={s.empty}>{loading ? 'Loading…' : needle && inWallet.length ? 'No expenses match' : 'No expenses yet. Tap + to add one.'}</Text>}
+      ListFooterComponent={rows.length > 0 && <Text style={[s.tiny, { textAlign: 'center' }]}>Tap an expense to edit it, long-press to delete it</Text>}
+      ListFooterComponentStyle={{ paddingTop: 8, paddingBottom: 56 }}
       renderItem={({ item: r }) => (
-        <Pressable onPress={() => router.push(`/expense?edit=${r.e.id}`)}
-          onLongPress={() => removeExpense(r.w.id, r.b.id, r.e)}>
-          <View style={[s.item, s.row]}>
-            <View style={{ flex: 1 }}>
-              <Text style={s.bold} numberOfLines={1}>{r.e.note}</Text>
-              <View style={{ flexDirection: 'row', gap: 4, alignItems: 'center' }}>
-                <Text style={[s.tiny, { flexShrink: 1 }]} numberOfLines={1}>{relDay(r.day)} · {r.w.name} › {r.b.name}</Text>
-                <ExpenseMarks e={r.e} />
-              </View>
-            </View>
-            <Text style={s.bold}>-{money(r.e.amount)}</Text>
-          </View>
-        </Pressable>
+        <ExpenseItem e={r.e} detail={`${relDay(r.day)} · ${r.w.name} › ${r.b.name}`} onDelete={() => removeExpense(r.w.id, r.b.id, r.e)} />
       )}
     />
   );

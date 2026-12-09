@@ -18,11 +18,11 @@ function UndoBar() {
   }, [undo]);
   if (!undo) return null;
   return (
-    <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 12, right: 12, bottom: bottom + 64, flexDirection: 'row',
-      alignItems: 'center', gap: 12, backgroundColor: colors.text, borderRadius: 10, paddingVertical: 12, paddingHorizontal: 16 }}>
+    <View accessibilityLiveRegion="polite" style={{ position: 'absolute', left: 16, right: 16, bottom: bottom + 64, flexDirection: 'row',
+      alignItems: 'center', gap: 12, backgroundColor: colors.text, borderRadius: 12, paddingVertical: 12, paddingHorizontal: 16 }}>
       <Text style={{ flex: 1, color: colors.bg, fontSize: 14 }} numberOfLines={1}>{undo.label}</Text>
       <Pressable accessibilityRole="button" onPress={restore} hitSlop={12}>
-        <Text style={{ color: colors.bg, fontWeight: '700', fontSize: 14 }}>UNDO</Text>
+        <Text style={{ color: colors.bg, fontWeight: '500', fontSize: 14 }}>Undo</Text>
       </Pressable>
     </View>
   );

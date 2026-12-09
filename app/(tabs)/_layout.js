@@ -14,7 +14,7 @@ export default function TabLayout() {
           tabBarIcon: ({ color, size }) => <Ionicons name="wallet-outline" size={size} color={color} />,
           headerRight: () => (
             <View style={{ flexDirection: 'row' }}>
-              <HeaderButton title="Settings" icon="settings-outline" onPress={() => router.push('/settings')} />
+              <HeaderButton title="Settings" icon="settings-outline" quiet onPress={() => router.push('/settings')} />
               <HeaderButton title="New wallet" icon="add" onPress={() => router.push('/new-wallet')} />
             </View>
           ),
