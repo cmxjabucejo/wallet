@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { useWallets } from '../../lib/store';
-import { allotted, expenseRows, money, paceOf, plural, prevWallet, relDay, spent, summary, walletExpenses } from '../../lib/budget';
-import { Bar, Card, CategoryPie, Compare, ExpenseItem, Forecast, Input, Row, Segmented, useAppTheme } from '../../lib/ui';
+import { allotted, expenseRows, money, paceOf, plural, relDay, spent, summary, today, walletExpenses, walletFor } from '../../lib/budget';
+import { Bar, Card, CategoryPie, ExpenseItem, Forecast, Input, Row, Segmented, Trends, useAppTheme } from '../../lib/ui';
 
 // All expenses across wallets. Adding and editing happen in the /expense modal.
 export default function Expenses() {
@@ -20,7 +20,6 @@ export default function Expenses() {
   const total = rows.reduce((t, r) => t + r.e.amount, 0);
   const shown = wallets.find((x) => x.id === filter);
   const sum = shown && summary(shown);
-  const prev = shown && prevWallet(wallets, shown);
 
   return (
     <FlatList
@@ -47,7 +46,8 @@ export default function Expenses() {
             )}
           </Card>
           <CategoryPie wallets={shown ? [shown] : wallets} title={shown ? `Where it went · ${shown.name}` : 'Where it went · All wallets'} />
-          {prev && <Compare w={shown} prev={prev} />}
+          {/* With All selected, trends follow the wallet covering today. */}
+          <Trends wallets={wallets} w={shown ?? walletFor(wallets, today())} />
           {shown && <Forecast w={shown} expenses={walletExpenses(shown)} total={sum.spendable} />}
           {inWallet.length > 0 && <Input placeholder="Search notes or categories" value={q} onChangeText={setQ} clearButtonMode="while-editing" />}
           {rows.length > 0 && <Text style={s.h2}>{needle ? 'Matches' : 'Newest first'}</Text>}
