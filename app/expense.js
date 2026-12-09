@@ -90,7 +90,7 @@ function ExpenseForm({ editing, presetWallet, presetBudget }) {
           </View>
           <Switch value={recurring} onValueChange={setRecurring} trackColor={{ true: colors.primary }} accessibilityLabel="Repeats every period" />
         </View>
-        {photosSupported && (photo ? (
+        {photosSupported && (photo && photoUri(photo) ? (
           <View style={{ gap: 6 }}>
             <Image source={{ uri: photoUri(photo) }} style={{ width: '100%', height: 220, borderRadius: 8 }} resizeMode="contain"
               accessibilityLabel="Receipt photo" />

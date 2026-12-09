@@ -1,13 +1,11 @@
 import { useEffect, useState } from 'react';
-import { Alert, Platform, ScrollView, Text } from 'react-native';
+import { Alert, Platform, ScrollView, Switch, Text, View } from 'react-native';
 import { useWallets } from '../lib/store';
-import { backupText, plural, readBackup, today } from '../lib/budget';
-import { backupSupported, getReminder, openBackup, saveBackup, setReminder } from '../lib/device';
-import { Button, Card, ErrorText, HeaderButton, Segmented, useAppTheme } from '../lib/ui';
+import { backupName, backupText, plural, readBackup } from '../lib/budget';
+import { backupSupported, getReminder, keepPhotos, openBackup, saveBackup, setReminder } from '../lib/device';
+import { Button, Card, ErrorText, HeaderButton, Segmented, TimeField, useAppTheme } from '../lib/ui';
 
 const MODES = [['system', 'System'], ['light', 'Light'], ['dark', 'Dark']];
-const at = (h) => new Date(2000, 0, 1, h).toLocaleTimeString(undefined, { hour: 'numeric' });
-const TIMES = [['off', 'Off'], ...[18, 20, 22].map((h) => [String(h), at(h)])];
 
 export default function Settings() {
   const { s, mode, setMode } = useAppTheme();
@@ -24,19 +22,20 @@ export default function Settings() {
   );
 }
 
-// A daily notification asking to log the day's spending.
+// A daily notification, at a time the user picks, asking to log the day's spending.
 function Reminder() {
-  const { s } = useAppTheme();
-  const [hour, setHour] = useState(null);
+  const { s, colors } = useAppTheme();
+  const [on, setOn] = useState(false);
+  const [time, setTime] = useState({ hour: 20, minute: 0 });
   const [error, setError] = useState(null);
-  useEffect(() => { getReminder().then(setHour); }, []);
+  useEffect(() => { getReminder().then((r) => { if (r.time) setTime(r.time); setOn(r.on); }); }, []);
 
-  const pick = async (v) => {
-    const h = v === 'off' ? null : Number(v);
+  const apply = async (next, t) => {
     setError(null);
     try {
-      const ok = await setReminder(h);
-      setHour(ok ? h : null);
+      const ok = await setReminder(next ? t : null);
+      setTime(t);
+      setOn(next && ok);
       if (!ok) setError('Notifications are off for Wallets. Turn them on in your phone settings.');
     } catch {
       setError("Couldn't change the reminder.");
@@ -45,9 +44,14 @@ function Reminder() {
 
   return (
     <Card>
-      <Text style={s.title}>Daily reminder</Text>
-      <Segmented options={TIMES} value={hour == null ? 'off' : String(hour)} onChange={pick} />
-      <Text style={s.muted}>A nudge to log the day's spending</Text>
+      <View style={s.row}>
+        <View style={{ flex: 1 }}>
+          <Text style={s.title}>Daily reminder</Text>
+          <Text style={s.tiny}>A nudge to log the day's spending</Text>
+        </View>
+        <Switch value={on} onValueChange={(v) => apply(v, time)} trackColor={{ true: colors.primary }} accessibilityLabel="Daily reminder" />
+      </View>
+      {on && <TimeField label="Reminder time" value={time} onChange={(t) => apply(true, t)} />}
       <ErrorText>{error}</ErrorText>
     </Card>
   );
@@ -66,7 +70,7 @@ function Backup() {
   };
 
   const save = run("Couldn't save the backup.", async () => {
-    const name = await saveBackup(`wallets-backup-${today()}.json`, backupText(wallets));
+    const name = await saveBackup(backupName(), backupText(wallets));
     if (name) setNote(`Saved ${name}`);
   });
 
@@ -75,6 +79,7 @@ function Backup() {
     if (text == null) return;
     const r = readBackup(text);
     if (r.error) return setError(r.error);
+    await keepPhotos(wallets); // the replaced data's photos stay, in case its backup is restored later
     const apply = () => { restoreBackup(r.wallets); setNote(`Restored ${plural(r.wallets.length, 'wallet')}`); };
     if (!wallets.length) return apply(); // nothing here to lose
     Alert.alert('Replace your data?',
