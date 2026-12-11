@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useWallets } from '../../lib/store';
-import { allotted, fmtShort, forecast, lastsLabel, money, nextWallet, paceOf, parseAmount, phaseOf, spent, summary, today, walletExpenses } from '../../lib/budget';
+import { allotted, fmtShort, forecast, lastsLabel, money, nextWallet, paceOf, parseAmount, phaseOf, spent, summary, today, walletBasis } from '../../lib/budget';
 import { BudgetForm, WalletForm } from '../../lib/forms';
-import { Bar, Button, Card, Chip, ErrorText, Forecast, HeaderButton, Input, Row, Stat, useAppTheme } from '../../lib/ui';
+import { Advice, Bar, Button, Card, Chip, ErrorText, Forecast, HeaderButton, Input, Row, Stat, useAppTheme } from '../../lib/ui';
 
 export default function Wallet() {
   const { id } = useLocalSearchParams();
@@ -57,7 +57,8 @@ export default function Wallet() {
             </Card>
           )}
           <Extras w={w} />
-          <Forecast w={w} expenses={walletExpenses(w)} total={sum.spendable} />
+          <Forecast w={w} {...walletBasis(w)} />
+          <Advice wallets={wallets} w={w} />
           <View style={[s.row, { marginTop: 16 }]}>
             <Text style={[s.h2, { marginTop: 0 }]}>Budgets</Text>
             <HeaderButton title={adding ? 'Cancel' : 'Add'} onPress={() => setAdding(!adding)} />

@@ -1,8 +1,8 @@
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useWallets } from '../../lib/store';
-import { fmtShort, forecast, lastsLabel, money, paceOf, plural, summary, timeline, today, walletExpenses, walletFor } from '../../lib/budget';
-import { Bar, Chip, Forecast, useAppTheme } from '../../lib/ui';
+import { fmtShort, forecast, lastsLabel, money, paceOf, plural, summary, timeline, today, walletBasis, walletFor } from '../../lib/budget';
+import { Advice, Bar, Chip, Forecast, useAppTheme } from '../../lib/ui';
 
 export default function Wallets() {
   const { wallets, loading, removeWallet } = useWallets();
@@ -17,7 +17,8 @@ export default function Wallets() {
       keyExtractor={(w) => w.id}
       ListHeaderComponent={wallets.length > 0 && (
         <View style={{ gap: 8 }}>
-          {current && <Forecast w={current} expenses={walletExpenses(current)} total={summary(current).spendable} title={`Now · ${current.name}`} />}
+          {current && <Forecast w={current} {...walletBasis(current)} title={`Now · ${current.name}`} />}
+          {current && <Advice wallets={wallets} w={current} />}
           <Text style={s.h2}>All wallets</Text>
         </View>
       )}
@@ -30,7 +31,8 @@ export default function Wallets() {
       ListFooterComponentStyle={{ paddingBottom: 56 }}
       renderItem={({ item: w }) => {
         const sum = summary(w);
-        const f = forecast(w, walletExpenses(w), sum.spendable);
+        const basis = walletBasis(w);
+        const f = forecast(w, basis.expenses, basis.total);
         return (
           <Pressable onPress={() => router.push(`/wallet/${w.id}`)}
             onLongPress={() => removeWallet(w)}>

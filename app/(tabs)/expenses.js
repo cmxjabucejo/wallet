@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { useWallets } from '../../lib/store';
-import { allotted, expenseRows, money, paceOf, plural, relDay, spent, summary, today, walletExpenses, walletFor } from '../../lib/budget';
+import { allotted, expenseRows, money, paceOf, plural, relDay, spent, summary, today, walletBasis, walletFor } from '../../lib/budget';
 import { Bar, Card, CategoryPie, ExpenseItem, Forecast, Input, Row, Segmented, Trends, useAppTheme } from '../../lib/ui';
 
 // All expenses across wallets. Adding and editing happen in the /expense modal.
@@ -48,7 +48,7 @@ export default function Expenses() {
           <CategoryPie wallets={shown ? [shown] : wallets} title={shown ? `Where it went · ${shown.name}` : 'Where it went · All wallets'} />
           {/* With All selected, trends follow the wallet covering today. */}
           <Trends wallets={wallets} w={shown ?? walletFor(wallets, today())} />
-          {shown && <Forecast w={shown} expenses={walletExpenses(shown)} total={sum.spendable} />}
+          {shown && <Forecast w={shown} {...walletBasis(shown)} />}
           {inWallet.length > 0 && <Input placeholder="Search notes or categories" value={q} onChangeText={setQ} clearButtonMode="while-editing" />}
           {rows.length > 0 && <Text style={s.h2}>{needle ? 'Matches' : 'Newest first'}</Text>}
         </View>
