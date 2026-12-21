@@ -37,7 +37,7 @@ export default function Expenses() {
             {shown && (
               <>
                 <Row label="Wallet remaining" value={money(sum.remaining)} color={sum.remaining < 0 ? colors.danger : undefined} />
-                <Bar ratio={sum.totalSpent / (sum.spendable || 1)} pace={paceOf(shown)} />
+                <Bar ratio={sum.used / (sum.spendable || 1)} pace={paceOf(shown)} />
                 {shown.budgets.map((y) => (
                   <Row key={y.id} label={y.name} value={`${money(spent(y))} / ${money(allotted(shown, y))}`}
                     color={spent(y) > allotted(shown, y) ? colors.danger : undefined} />

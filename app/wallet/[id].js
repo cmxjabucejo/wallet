@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { FlatList, Pressable, Text, View } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useWallets } from '../../lib/store';
-import { allotted, fmtShort, forecast, lastsLabel, money, nextWallet, paceOf, parseAmount, phaseOf, spent, summary, today, walletBasis } from '../../lib/budget';
+import { allotted, carryTargets, fmtShort, forecast, lastsLabel, money, paceOf, parseAmount, phaseOf, spent, summary, today, walletBasis } from '../../lib/budget';
 import { BudgetForm, WalletForm } from '../../lib/forms';
 import { Advice, Bar, Button, Card, Chip, ErrorText, Forecast, HeaderButton, Input, Row, Stat, useAppTheme } from '../../lib/ui';
 
@@ -48,9 +48,9 @@ export default function Wallet() {
                   left of {money(sum.spendable)}{sum.reserved > 0 ? ` · ${money(sum.reserved)} set aside` : ''}
                 </Text>
               </View>
-              <Bar ratio={sum.totalSpent / (sum.spendable || 1)} pace={pace} />
+              <Bar ratio={sum.used / (sum.spendable || 1)} pace={pace} />
               <View style={{ flexDirection: 'row', gap: 12 }}>
-                <Stat label="Spent" value={money(sum.totalSpent)} />
+                <Stat label="Spent" value={money(sum.used)} />
                 <Stat label="Allotted" value={money(sum.totalAllotted)} />
                 <Stat label="Unallocated" value={money(sum.unallocated)} />
               </View>
@@ -109,7 +109,7 @@ function Extras({ w }) {
   const [error, setError] = useState(null);
   const extras = w.extras ?? [];
   const left = summary(w).remaining;
-  const next = w.start && w.end < today() ? nextWallet(wallets, w) : null;
+  const targets = w.start && w.end < today() ? carryTargets(wallets, w) : [];
 
   const add = () => {
     const n = parseAmount(amount);
@@ -139,7 +139,7 @@ function Extras({ w }) {
           <Button title="Add money" onPress={add} />
         </>
       )}
-      {next && left > 0 && <Button title={`Carry ${money(left)} to ${next.name}`} onPress={() => rollover(w, next, left)} />}
+      {left > 0 && targets.map((t) => <Button key={t.id} title={`Carry ${money(left)} to ${t.name}`} onPress={() => rollover(w, t, left)} />)}
     </Card>
   );
 }
