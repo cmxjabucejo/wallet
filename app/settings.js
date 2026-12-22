@@ -59,7 +59,7 @@ function Reminder() {
 
 // Save all data to a file the user keeps (e.g. in Google Drive), or replace it from one.
 function Backup() {
-  const { wallets, restoreBackup } = useWallets();
+  const { wallets, loadFailed, restoreBackup } = useWallets();
   const { s } = useAppTheme();
   const [note, setNote] = useState(null);
   const [error, setError] = useState(null);
@@ -70,6 +70,7 @@ function Backup() {
   };
 
   const save = run("Couldn't save the backup.", async () => {
+    if (loadFailed) return setError("Your saved wallets couldn't be loaded, so there's nothing to back up. Restart the app and try again.");
     const name = await saveBackup(backupName(), backupText(wallets));
     if (name) setNote(`Saved ${name}`);
   });
@@ -81,9 +82,10 @@ function Backup() {
     if (r.error) return setError(r.error);
     await keepPhotos(wallets); // the replaced data's photos stay, in case its backup is restored later
     const apply = () => { restoreBackup(r.wallets); setNote(`Restored ${plural(r.wallets.length, 'wallet')}`); };
-    if (!wallets.length) return apply(); // nothing here to lose
+    if (!wallets.length && !loadFailed) return apply(); // nothing here to lose
     Alert.alert('Replace your data?',
-      `Your ${plural(wallets.length, 'wallet')} will be replaced by the ${plural(r.wallets.length, 'wallet')} in this backup. You can undo right after.`, [
+      loadFailed ? `Your saved wallets couldn't be loaded, but they may still be on this phone. Restarting the app may bring them back. Replacing them with the ${plural(r.wallets.length, 'wallet')} in this backup can't be undone.`
+        : `Your ${plural(wallets.length, 'wallet')} will be replaced by the ${plural(r.wallets.length, 'wallet')} in this backup. You can undo right after.`, [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Replace', style: 'destructive', onPress: apply },
       ]);

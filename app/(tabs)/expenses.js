@@ -33,7 +33,7 @@ export default function Expenses() {
             <Segmented options={[['all', 'All'], ...wallets.map((x) => [x.id, x.name])]} value={filter} onChange={setFilter} />
           )}
           <Card>
-            <Row label={`${needle ? `Matching "${q.trim()}"` : 'Spent'} (${plural(rows.length, 'expense')})`} value={money(total)} />
+            <Row label={`${needle ? `Matching "${q.trim()}"` : 'Total'} (${plural(rows.length, 'expense')})`} value={money(total)} />
             {shown && (
               <>
                 <Row label="Wallet remaining" value={money(sum.remaining)} color={sum.remaining < 0 ? colors.danger : undefined} />
